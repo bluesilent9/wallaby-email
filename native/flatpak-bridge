@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/app/eu.betterbird.Betterbird"
+if [ ! -d "$runtime" ]; then
+  printf '%s\n' 'Start Betterbird before calling the compose bridge.' >&2
+  exit 1
+fi
+export XDG_RUNTIME_DIR="$runtime"
+exec /usr/bin/python3 "$(dirname "$0")/bridge.py" "$@"

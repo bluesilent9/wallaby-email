@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "Dot Compose Bridge",
+  "version": "0.1.1",
+  "description": "Open an unsent HTML compose window using a selected Thunderbird identity.",
+  "applications": {"gecko": {"id": "jack-compose-bridge@local.invalid", "strict_min_version": "128.0"}},
+  "permissions": ["accountsRead", "compose", "nativeMessaging", "storage"],
+  "background": {"scripts": ["compose.js", "background.js"]},
+  "browser_action": {"default_title": "Dot Compose Bridge", "default_popup": "popup.html"}
+}
