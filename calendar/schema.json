@@ -1,0 +1,18 @@
+[
+  {
+    "namespace": "dotCalendar",
+    "functions": [
+      {
+        "name": "request",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "payload",
+            "type": "string"
+          }
+        ]
+      }
+    ]
+  }
+]

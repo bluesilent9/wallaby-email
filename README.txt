@@ -1,31 +1,37 @@
-Dot Compose Bridge 0.1.1 | compose-only preview
+Wallaby Email V1
 
-INSTALL THE XPI
-In Thunderbird/Betterbird open Add-ons and Themes, click the gear menu,
-choose Install Add-on From File, and choose the XPI. The toolbar popup
-only contains the Enable local Codex bridge checkbox. Leave it switched
-off until the native companion is registered.
+Linux add-on for Betterbird. It connects local tools to Betterbird's mail,
+calendar and address book. A fresh installation has the local bridge
+disabled. Existing installations preserve the bridge preference and add-on ID.
 
-CODEX BRIDGE (optional subsequent setup; not installed by the XPI)
-The native/ directory inside the XPI contains the Linux Python 3 host and
-a registration template. The XPI is a ZIP archive. Extract them to a
-directory controlled by your own OS user, make bridge.py executable, and
-register the manifest under jack_compose.json in the mail client's
-supported native-messaging host location with the absolute script path.
-For the documented Betterbird Flatpak configuration, use the bundled\nflatpak-bridge wrapper in the manifest instead. Native-host registration depends on the mail client's packaging and may
-not be available to a confined install. Do not loosen application
-sandboxing to install it. Turn on the local bridge in the add-on only
-after registration. The host is launched by the mail client; no timer
-or background service is installed. It has no TCP port.
+Install or upgrade
+------------------
+In Betterbird, open Add-ons and Themes, open the gear menu, then choose
+Install Add-on From File and select wallaby-email-v1.xpi. Review the add-on
+permissions. Disable the bridge or close Betterbird before updating the
+registered native helper from native/bridge.py. Keep the existing host name,
+helper path, allowed add-on ID and profile. The bundled native registration
+example uses a placeholder path. Use Betterbird's normal native-messaging
+registration and the bundled Flatpak wrapper when applicable.
 
-With the application and bridge ready, Codex can run bridge.py request
-and pass a single newline-terminated JSON object via stdin, for example:
-{"op":"ping"}
-{"op":"compose","from":"chosen@example.net","to":[],"subject":"Test","html":"<p>Hello.</p>"}
-Optional cc and bcc are lists of bare email addresses. The application
-must have a unique matching sender and uses its existing signature.
-If launching the client for a request, first wait for a successful
-ping. Never retry a compose request automatically after a timeout:
-check for an existing window first. Only the local OS user may connect.
+Local use
+---------
+With the bridge enabled in Wallaby Email preferences, send a single
+newline-terminated JSON request to the native helper with argument request.
+For example, printf '%s\n' '{"op":"ping"}' | ./bridge.py request
+The host binds a Unix socket under a private runtime directory. It accepts
+requests from the same operating-system user only. Every program operating
+as that user is within this trust boundary. No TCP listener or cloud service
+is required. Disable the bridge when it is not needed.
 
-No send action, inbox access, credentials or IMAP are in this XPI.
+Opening a compose or calendar draft leaves it unsent or unsaved for review.
+Before requesting a send, review the exact recipients, attachments and draft,
+then use the fingerprint returned by reviewMailDraft with explicit approval.
+Do not automatically retry an uncertain outcome. Contact background updates
+and deletions require explicit approval and the revision returned by
+contactGet. Synced address books may propagate approved changes. Calendar
+editing and contact photo editing use Betterbird APIs and may depend on the
+Betterbird version. Review those actions in the client.
+
+The internal add-on ID and native host registration name are retained for
+compatibility with existing installations.

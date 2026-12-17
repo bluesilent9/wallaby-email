@@ -1,6 +1,6 @@
 {
   "name": "jack_compose",
-  "description": "Dot Compose Bridge, private local native host",
+  "description": "Wallaby Email, private local native host",
   "path": "/absolute/path/to/bridge.py",
   "type": "stdio",
   "allowed_extensions": ["jack-compose-bridge@local.invalid"]

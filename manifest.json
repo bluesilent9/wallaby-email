@@ -1,10 +1,66 @@
 {
   "manifest_version": 2,
-  "name": "Dot Compose Bridge",
-  "version": "0.1.1",
-  "description": "Open an unsent HTML compose window using a selected Thunderbird identity.",
-  "applications": {"gecko": {"id": "jack-compose-bridge@local.invalid", "strict_min_version": "128.0"}},
-  "permissions": ["accountsRead", "compose", "nativeMessaging", "storage"],
-  "background": {"scripts": ["compose.js", "background.js"]},
-  "browser_action": {"default_title": "Dot Compose Bridge", "default_popup": "popup.html"}
+  "name": "Wallaby Email",
+  "version": "1.0.0",
+  "description": "Betterbird mail and calendar bridge, contact review and transparent contact photos.",
+  "applications": {
+    "gecko": {
+      "id": "jack-compose-bridge@local.invalid",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "accountsRead",
+    "compose",
+    "nativeMessaging",
+    "storage",
+    "messagesRead",
+    "compose.send",
+    "addressBooks"
+  ],
+  "background": {
+    "scripts": [
+      "compose.js",
+      "open-message.js",
+      "search-messages.js",
+      "draft-send.js",
+      "mail-runner.js",
+      "contact-runner.js",
+      "background.js"
+    ]
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "experiment_apis": {
+    "dotCalendar": {
+      "schema": "calendar/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "dotCalendar"
+          ]
+        ],
+        "script": "calendar/api.js"
+      }
+    },
+    "wallabyContacts": {
+      "schema": "contacts/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "wallabyContacts"
+          ]
+        ],
+        "script": "contacts/api.js"
+      }
+    }
+  }
 }

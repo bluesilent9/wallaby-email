@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Private Linux native host and local Codex CLI. No network listener."""
+"""Private Linux native host and local command-line client. No network listener."""
 import fcntl
 import json
 import os
@@ -77,15 +77,16 @@ def host():
                     with peer.makefile("rwb") as stream:
                         try:
                             req = line(stream)
-                            if req.get("op") not in ("ping", "compose"):
-                                raise ValueError("Only ping and compose are supported.")
+                            if req.get("op") not in ("ping", "compose", "replyDraft", "forwardDraft", "reviewMailDraft", "sendApprovedDraft", "openMessage", "searchMessages", "calendarSettings", "openCalendarDraft", "saveCalendarDraft", "discardCalendarDraft", "contactListBooks", "contactFind", "contactGet", "contactOpen", "contactStage", "contactStagePhoto", "contactSave", "contactClose", "contactCreate", "contactUpdate", "contactDelete", "contactSetPhoto"):
+                                raise ValueError("Unsupported local request.")
                         except (ValueError, OSError):
                             try: put(stream, {"ok": False, "error": "Invalid local request."})
                             except OSError: pass
                             continue
                         native_write(req)
-                        if not select.select([sys.stdin], [], [], 15)[0]:
-                            try: put(stream, {"ok": False, "error": "No confirmation. Check for an open draft before retrying."})
+                        delay = {"sendApprovedDraft": 85, "reviewMailDraft": 35}.get(req.get("op"), 15)
+                        if not select.select([sys.stdin], [], [], delay)[0]:
+                            try: put(stream, {"ok": False, "error": "No confirmation. Check Betterbird for a new window before retrying."})
                             except OSError: pass
                             return
                         reply = native_read()
@@ -97,7 +98,7 @@ def host():
 def client():
     req = line(sys.stdin.buffer)
     with socket.socket(socket.AF_UNIX) as sock:
-        sock.settimeout(20)
+        sock.settimeout({"sendApprovedDraft": 90, "reviewMailDraft": 40}.get(req.get("op"), 20))
         sock.connect(str(endpoint()))
         with sock.makefile("rwb") as stream:
             put(stream, req)
@@ -112,5 +113,5 @@ if __name__ == "__main__":
         else:
             host()
     except (EOFError, OSError, RuntimeError, ValueError) as e:
-        print(f"Dot Compose Bridge: {e}", file=sys.stderr)
+        print(f"Wallaby Email: {e}", file=sys.stderr)
         sys.exit(1)

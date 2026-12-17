@@ -58,13 +58,15 @@ async function identities(api) {
     .filter(i => typeof i.email === "string" && ADDRESS.test(i.email));
 }
 
-async function openCompose(api, input, makeFragment = safeFragment, parse = s => new DOMParser().parseFromString(s, "text/html")) {
+async function openCompose(api, input, makeFragment = safeFragment, parse = s => new DOMParser().parseFromString(s, "text/html"), isEnabled = () => true, onDraftStart = () => {}) {
   const request = validate(input);
   const matches = (await identities(api)).filter(i => i.email.toLowerCase() === request.from.toLowerCase());
   if (matches.length !== 1) throw new Error("No unique matching sender identity. No window was opened.");
   const fragment = makeFragment(request.html, parse(""));
   const identityId = matches[0].id;
   // Let Thunderbird insert its own signature for this identity before editing the body.
+  if (!isEnabled()) throw new Error("Request expired; nothing opened.");
+  onDraftStart();
   const tab = await api.compose.beginNew({ identityId, isPlainText: false });
   try {
     const current = await api.compose.getComposeDetails(tab.id);
@@ -72,6 +74,7 @@ async function openCompose(api, input, makeFragment = safeFragment, parse = s =>
       throw new Error("Unexpected compose identity or format.");
     const doc = parse(current.body);
     doc.body.prepend(doc.importNode(fragment, true));
+    if (!isEnabled()) throw new Error("Request expired before the draft could be filled.");
     await api.compose.setComposeDetails(tab.id, {
       to: request.to || [], cc: request.cc || [], bcc: request.bcc || [],
       subject: request.subject, body: doc.documentElement.outerHTML
@@ -79,7 +82,47 @@ async function openCompose(api, input, makeFragment = safeFragment, parse = s =>
   } catch (_) {
     throw new Error("A compose window opened but could not be filled. Close it before retrying.");
   }
-  return {ok: true, opened: true};
+  return {ok: true, opened: true, bridgeTabId:tab.id};
 }
 
 if (typeof module !== "undefined") module.exports = {validate, openCompose};
+
+async function openRelatedCompose(api, request, isEnabled = () => true, onDraftStart = () => {}, makeFragment = safeFragment, parse = s => new DOMParser().parseFromString(s, "text/html")) {
+  const reply = request?.op === "replyDraft";
+  if (!reply && request?.op !== "forwardDraft") throw new Error("Unsupported mail draft request.");
+  const keys = ["op", "account", "folder", "messageId", "html", ...(reply ? [] : ["to", "format"])];
+  if (Object.keys(request).some(k => !keys.includes(k)) ||
+      typeof request.html !== "string" || !request.html.trim() || request.html.length > 60000) {
+    throw new Error("Provide exact message details and a draft body.");
+  }
+  if (!reply && (!Array.isArray(request.to) || !request.to.length || request.to.length > 30 ||
+      request.to.some(a => typeof a !== "string" || a.length > 254 || !ADDRESS.test(a)) ||
+      (request.format !== undefined && !["inline", "attachment"].includes(request.format)))) {
+    throw new Error("Forward requires explicit recipient addresses and inline or attachment format.");
+  }
+  const {messageId, identityId} = await resolveBridgeMessage(api, {
+    op: "openMessage", account: request.account, folder: request.folder, messageId: request.messageId
+  });
+  const fragment = makeFragment(request.html, parse(""));
+  if (!isEnabled()) throw new Error("Request expired; nothing opened.");
+  onDraftStart();
+  const detail = {identityId, isPlainText: false};
+  const tab = reply
+    ? await api.compose.beginReply(messageId, "replyToSender", detail)
+    : await api.compose.beginForward(messageId, request.format === "attachment" ? "forwardAsAttachment" : "forwardInline", {...detail, to: request.to});
+  try {
+    const current = await api.compose.getComposeDetails(tab.id);
+    if (current.relatedMessageId !== messageId || current.identityId !== identityId ||
+        current.isPlainText || typeof current.body !== "string") {
+      throw new Error("Unexpected source message, identity or editor format.");
+    }
+    const doc = parse(current.body);
+    doc.body.prepend(doc.importNode(fragment, true));
+    if (!isEnabled()) throw new Error("Draft request expired.");
+    // Preserve Betterbird's subject, recipients, quote, attachments and threading.
+    await api.compose.setComposeDetails(tab.id, {body: doc.documentElement.outerHTML});
+  } catch (_) {
+    throw new Error("An unsent window opened but could not be filled or verified. Check and close it before retrying.");
+  }
+  return {ok: true, opened: true, draftType: reply ? "reply" : "forward", threaded: reply, bridgeTabId:tab.id};
+}

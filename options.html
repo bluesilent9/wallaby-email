@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Wallaby Email</title>
+<style>
+body {font: menu; min-width: 260px; padding: 12px}
+label {display: block; margin: 8px 0}
+output {display: block; margin-top: 8px}
+output:empty {display: none}
+</style>
+<label><input id="bridge" type="checkbox" disabled> Enable local email bridge</label>
+<p>Calendar drafts use the selected calendar or the calendar specified in the request. Drafts are not saved automatically.</p>
+<output id="status" role="alert"></output>
+<script src="options.js"></script>

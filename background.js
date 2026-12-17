@@ -4,13 +4,8 @@ const api = globalThis.messenger || globalThis.browser;
 let nativePort;
 let retry;
 let enabled = false;
-let busy = false;
-async function compose(request) {
-  if (busy) throw new Error("A compose request is already in progress.");
-  busy = true;
-  try { return await openCompose(api, request); }
-  finally { busy = false; }
-}
+const runBridgeRequest = createBridgeMailRunner(api);
+void api.wallabyContacts.startPortraitHooks().catch(() => console.warn("Wallaby Email photo hooks could not start."));
 function connect() {
   if (!enabled || nativePort) return;
   try {
@@ -25,14 +20,20 @@ function connect() {
     port.onMessage.addListener(async msg => {
       let reply;
       if (msg && msg.op === "ping" && Object.keys(msg).length === 1) reply = {ok: true, ready: true};
-      else try { reply = await compose(msg); }
-      catch (error) { reply = {ok: false, error: error.message}; }
+      else try {
+        if (enabled && port === nativePort && ["calendarSettings", "openCalendarDraft", "saveCalendarDraft", "discardCalendarDraft"].includes(msg?.op)) {
+          reply = JSON.parse(await api.dotCalendar.request(JSON.stringify(msg)));
+        } else {
+          reply = await runBridgeRequest(msg, () => enabled && port === nativePort);
+        }
+      }
+      catch (error) { reply = {ok: false, error: error.message, ...(error.code ? {reason: error.code} : {})}; }
       if (nativePort === port) try { port.postMessage(reply); } catch (_) {}
     });
   } catch (_) { retry = setTimeout(connect, 15000); }
 }
 api.runtime.onMessage.addListener(async (message, sender) => {
-  if (sender.url !== api.runtime.getURL("popup.html")) return;
+  if (sender.url !== api.runtime.getURL("options.html")) return;
   try {
     if (message.op === "state") return {enabled};
     if (message.op === "bridge") {
@@ -43,7 +44,7 @@ api.runtime.onMessage.addListener(async (message, sender) => {
       else if (nativePort) { const port = nativePort; nativePort = undefined; port.disconnect(); }
       return {ok: true};
     }
-    return {ok: false, error: "Unsupported popup request."};
+    return {ok: false, error: "Unsupported settings request."};
   } catch (error) { return {ok: false, error: error.message}; }
 });
 api.storage.local.get("bridgeEnabled").then(s => {

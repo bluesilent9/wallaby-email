@@ -1,0 +1,28 @@
+[
+  {
+    "namespace": "wallabyContacts",
+    "functions": [
+      {
+        "name": "request",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "json",
+            "type": "string"
+          },
+          {
+            "name": "phase",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "startPortraitHooks",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]
